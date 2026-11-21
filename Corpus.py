@@ -1,11 +1,19 @@
 import pandas as pd
 class Corpus:
+    instance = None
+    
     def __init__(self, name, ndoc, naut):
         self.name = name
         self.ndoc = ndoc
         self.naut = naut
         self.authors = {}
         self.id2doc = {}
+        
+    @classmethod
+    def get_instance(cls):
+        if cls.instance is None:
+            cls.instance = Corpus("mycorpus", 0, 0)
+        return cls.instance
         
     def afficher(self):
         print(f"Le corpus {self.name} a pour auteurs :")
