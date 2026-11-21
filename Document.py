@@ -5,6 +5,7 @@ class Document:
         self.date = date
         self.url = url
         self.texte = texte
+        self.type = "document"
         
     def afficher(self):
         print(f"Titre : {self.titre}")
@@ -12,6 +13,9 @@ class Document:
         print(f"Publié le : {self.date}")
         print(f"Disponible à l'adresse : {self.url}")
         print(f"Contenu : {self.texte}")
+        
+    def getType(self):
+        return self.type
         
     def __str__(self):
         return self.titre

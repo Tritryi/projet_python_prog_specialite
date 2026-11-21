@@ -17,7 +17,7 @@ class Corpus:
             
     def __repr__(self):
         return f"Le corpus {self.name} a {self.naut} auteurs et {self.ndoc} documents"
-    
+
     def save(self, filename):
         content = []
         for d in self.id2doc.values():
@@ -37,4 +37,13 @@ class Corpus:
     def load(self, filename):
         return pd.read_csv(filename, sep='\t')
         
-    
+
+class FactoryChoseCsv:
+    @staticmethod
+    def choisircsv(type):
+        if type == "hackernews":
+            return 1
+        elif type == "arxiv":
+            return 0
+        else:
+            raise ValueError("Ce type n'est pas pris en charge")
