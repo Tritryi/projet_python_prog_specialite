@@ -17,7 +17,12 @@ class HackerNewsDocument(Document):
             print("Spécifiez un chiffre")
         else:
             self.num_comments = nComments
-            
+    def getMatchLevel(self):
+        return self.matchLevel
+    
+    def setMatchLevel(self, mLevel):
+        self.matchLevel = mLevel
+        
     def __str__(self):
         return super().__str__() + " " + self.auteur + " " + str(self.num_comments)
     

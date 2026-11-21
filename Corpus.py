@@ -19,31 +19,47 @@ class Corpus:
         return f"Le corpus {self.name} a {self.naut} auteurs et {self.ndoc} documents"
 
     def save(self, filename):
-        content = []
+        content_hacker = []
+        content_arxiv = []
         for d in self.id2doc.values():
-            data = {
-                "auteur": d.auteur,
-                "titre": d.titre,
-                "date_publication": d.date,
-                "url": d.url,
-                "content": d.texte
-            }
-            content.append(data)
+            choix, data = FactoryChoseCsv.choisircsv(d)
+            if choix == 1:
+                content_hacker.append(data)
+            elif choix == 0:
+                content_arxiv.append(data)
         
-        df = pd.DataFrame(content)
-        df.index.name="index"
-        df.to_csv(filename, sep='\t', index=True)
+        if content_hacker:
+            df = pd.DataFrame(content_hacker)
+            df.index_name = "index"
+            df.to_csv("hacker_"+filename, sep="\t", index=True)
+            
+        if content_arxiv:
+            df = pd.DataFrame(content_arxiv)
+            df.index_name = "index"
+            df.to_csv("arxiv_"+filename, sep="\t", index=True)
             
     def load(self, filename):
-        return pd.read_csv(filename, sep='\t')
+        return pd.read_csv(filename, sep='\t', index_col=0)
         
 
 class FactoryChoseCsv:
     @staticmethod
-    def choisircsv(type):
-        if type == "hackernews":
-            return 1
-        elif type == "arxiv":
-            return 0
+    def choisircsv(d):
+        data = {
+            "auteur": d.auteur,
+            "titre": d.titre,
+            "date_publication": d.date,
+            "url": d.url,
+            "content": d.texte,
+            "type": d.getType()
+        }
+        
+        if d.getType() == "hackernews":
+            data["num_comments"] = d.get_num_comments()
+            data["matchLevel"] = d.getMatchLevel()
+            return 1, data
+        elif d.getType() == "arxiv":
+            data["co_authors"] = ", ".join(d.get_co_authors())
+            return 0, data
         else:
-            raise ValueError("Ce type n'est pas pris en charge")
+            raise ValueError("Ce type de document n'existe pas")
