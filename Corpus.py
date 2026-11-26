@@ -1,5 +1,6 @@
 import pandas as pd
 import Document as Document
+import re
 
 
 class Corpus:
@@ -11,6 +12,7 @@ class Corpus:
         self.id2doc = id2doc if id2doc is not None else {}
         self.ndoc = ndoc
         self.naut = naut
+        self.search_regex = ""
 
     @classmethod
     def get_instance(cls):
@@ -71,3 +73,61 @@ class Corpus:
         self.authors = list(set(doc.author for doc in self.id2doc.values()))
         self.naut = len(self.authors)
 
+    def search(self, keyword):
+        results = []
+        if self.search_regex == "":
+            for doc in self.id2doc.values():
+                texte = doc.title + " " + doc.content
+                self.search_regex += f" {texte}"
+                for m in re.finditer(keyword, texte, re.IGNORECASE):
+                    results.append(m.group())
+        else:
+            for m in re.finditer(rf"{keyword}", self.search_regex, re.IGNORECASE):
+                results.append(m.group())
+        return results
+
+    def concorde(self, regex, context_size):
+        results = []
+        if self.search_regex == "":
+            for doc in self.id2doc.values():
+                texte = doc.title + " " + doc.content
+                self.search_regex += f" {texte}"
+                for m in re.finditer(regex, texte, re.IGNORECASE):
+                    results.append([
+                            texte[max(0, m.start() - context_size):m.start()],
+                            m.group(),
+                            texte[m.end():m.end() + context_size]
+                        ])
+        else:
+            for m in re.finditer(rf"{regex}", self.search_regex, re.IGNORECASE):
+                results.append([
+                    self.search_regex[max(0, m.start() - context_size):m.start()],
+                    m.group(),
+                    self.search_regex[m.end():m.end() + context_size]
+                ])
+        return results
+
+    def supprimer_balises(self, texte):
+        return re.sub(r'<[^>]+>', '', texte)
+
+    def nettoyer_texte(self, texte):
+        texte = self.supprimer_balises(texte)
+        texte = texte.lower()
+        texte = re.sub(r'\s+', ' ', texte)
+        texte = re.sub(r'[^a-zA-Z\s]', '', texte)
+        return texte
+
+    def stats(self):
+        freq = {}
+        for doc in self.id2doc.values():
+            texte = doc.title + " " + doc.content
+            texte = self.nettoyer_texte(texte)
+            mots = re.split(r"[ ,;:.!?()]+", texte)
+            for mot in mots:
+                if mot not in freq:
+                    freq[mot] = {"Term Frequency": 0, "Document Frequency": 0}
+                freq[mot]["Term Frequency"] += 1
+            for mot in set(mots):
+                freq[mot]["Document Frequency"] += 1
+        df = pd.DataFrame.from_dict(freq, orient='index')
+        return df.sort_index()
