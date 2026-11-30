@@ -1,4 +1,5 @@
 import pandas as pd
+import re
 class Corpus:
     instance = None
     
@@ -8,6 +9,7 @@ class Corpus:
         self.naut = naut
         self.authors = {}
         self.id2doc = {}
+        self.fulltext = None
         
     @classmethod
     def get_instance(cls):
@@ -48,6 +50,79 @@ class Corpus:
             
     def load(self, filename):
         return pd.read_csv(filename, sep='\t', index_col=0)
+    
+    def search(self, pattern):
+        if not self.fulltext:
+            self.fulltext = " ".join(d.texte for d in self.id2doc.values())
+        res = ""
+        for d in self.id2doc.values():
+            for p in re.finditer(pattern, self.fulltext):
+                res += " "+p.group()
+        
+        return res
+        
+    def concorde(self, contexte, pattern):
+        if not self.fulltext:
+            self.fulltext = " ".join(d.texte for d in self.id2doc.values())
+        cols = ["gauche", "trouve", "droite"]
+        lign = []
+        df = pd.DataFrame(columns=cols)
+        for p in re.finditer(pattern, self.fulltext):
+            lign.append([
+                self.fulltext[max(0, p.start() - contexte):p.start()],
+                p.group(),
+                self.fulltext[p.end(): p.end() + contexte]
+            ])
+            
+        return pd.DataFrame(lign, columns=cols)
+    
+    def supprimer_balises(self, chaine):
+        return re.sub(r"<[^>]+>|[\[\]]", " ", chaine)
+    
+    def nettoyer_texte(self, chaine):
+        # remplace balises, lower et retours lignes
+        res = self.supprimer_balises(chaine)
+        res = res.lower()
+        res = re.sub(r"\n", "", res)
+        # remplace ponctuation par point virgule
+        res = re.sub(r"[.+!\?]", ";", res)
+        return res
+    
+    def construire_dictionnaire(self):
+        # questions 2.3 à 2.5 du TD6
+        all_mots = []
+        mots_par_doc = []
+        for d in self.id2doc.values():
+            mots = re.split(r"[\s.,;!?]", self.nettoyer_texte(d.texte))
+            # ajoute les mots à la liste
+            all_mots.extend(mots)
+            # ajoute les mots à un set (sans doublon car le comptage de documents est indépendant de l'occurence dans un doc)
+            mots_par_doc.extend(set(mots))
+        
+        # term frequency et document frequency
+        tf = pd.Series(all_mots).value_counts()
+        df = pd.Series(mots_par_doc).value_counts()
+        
+        freq = pd.DataFrame({
+            "tf" : tf,
+            "df": df
+        })
+        
+        return freq
+        
+        
+        
+        # set_mots = set()
+        # # construit un set de tous les mots des documents sans doublons
+        # for d in self.id2doc.values():
+        #     mots = re.split(r"[\s.,;!?]", d.texte)
+        #     set_mots.update(mots)
+        
+        # # transforme le set en dictionnaire pour pouvoir compter les occurences des mots plus tard
+        # dict_mots = {}
+        # for m in set_mots:
+        #     dict_mots[m] = 0
+        
         
 
 class FactoryChoseCsv:
