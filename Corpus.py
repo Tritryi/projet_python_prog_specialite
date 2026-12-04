@@ -1,5 +1,9 @@
 import pandas as pd
 import re
+from scipy.sparse import csr_matrix 
+import numpy as np
+
+
 class Corpus:
     instance = None
     
@@ -96,7 +100,7 @@ class Corpus:
             mots = re.split(r"[\s.,;!?]", self.nettoyer_texte(d.texte))
             # ajoute les mots à la liste
             all_mots.extend(mots)
-            # ajoute les mots à un set (sans doublon car le comptage de documents est indépendant de l'occurence dans un doc)
+            # ajoute les mots par un set (sans doublon car le comptage de documents est indépendant de l'occurence dans un doc)
             mots_par_doc.extend(set(mots))
         
         # term frequency et document frequency
@@ -108,20 +112,21 @@ class Corpus:
             "df": df
         })
         
-        return freq
+        # matrice qui associe à chaque mot son tf et son df
+        freq = freq[freq.index != ""].sort_index()
+        vocab = {}
+        for id, (mot, row) in enumerate(freq.iterrows()):
+                vocab[mot] = {
+                    "id": id,
+                    "nb_total_occurence": int(row["tf"]),
+                    "nb_documents": int(row["df"])
+                }
         
+        return vocab
+    
+    
         
-        
-        # set_mots = set()
-        # # construit un set de tous les mots des documents sans doublons
-        # for d in self.id2doc.values():
-        #     mots = re.split(r"[\s.,;!?]", d.texte)
-        #     set_mots.update(mots)
-        
-        # # transforme le set en dictionnaire pour pouvoir compter les occurences des mots plus tard
-        # dict_mots = {}
-        # for m in set_mots:
-        #     dict_mots[m] = 0
+    
         
         
 
